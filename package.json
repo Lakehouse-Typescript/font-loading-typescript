@@ -3,6 +3,22 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Parse CSS web fonts, fetch through a caller-supplied loader, and match OpenType faces by family, style, weight and Unicode range.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/font-loading-typescript.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/font-loading-typescript#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/font-loading-typescript/issues"
+  },
+  "keywords": [
+    "fonts",
+    "css",
+    "font-face",
+    "opentype",
+    "typography",
+    "typescript"
+  ],
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22.22.2"
@@ -20,7 +36,8 @@
     "dist",
     "examples",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "FEATURES.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
