@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Atlas";
+  font-style: normal;
+  font-weight: 400;
+  src: url("./LiberationMono-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atlas";
+  font-style: italic;
+  font-weight: 700;
+  src: url("./LiberationSerif-BoldItalic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atlas";
+  font-weight: 700;
+  src: url("./SpaceGrotesk-Bold.woff") format("woff");
+}

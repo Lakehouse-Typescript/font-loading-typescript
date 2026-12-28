@@ -1,0 +1,47 @@
+{
+  "name": "font-loading-typescript",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Parse CSS web fonts, fetch through a caller-supplied loader, and match OpenType faces by family, style, weight and Unicode range.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build && npm run typecheck && node --test test/*.test.mjs",
+    "demo": "npm run build && node examples/specimen.mjs",
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:package": "node scripts/package.mjs",
+    "format": "prettier --write src test scripts examples/*.mjs package.json tsconfig*.json README.md",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "fontkit": ">=3",
+    "postcss": ">=8",
+    "postcss-value-parser": ">=4",
+    "wawoff2": ">=2"
+  },
+  "devDependencies": {
+    "@types/node": ">=20",
+    "typescript": ">=5.9",
+    "prettier": ">=3",
+    "playwright": ">=1.50"
+  }
+}
