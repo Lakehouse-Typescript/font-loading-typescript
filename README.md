@@ -1,6 +1,6 @@
-# Font Loading TypeScript — Match CSS fonts and decode web fonts
+# Font Loading TypeScript
 
-Resolve a CSS font stack into portable OpenType bytes. Each catalog keeps its own source cache, face status and decoded-byte budget. Applications choose where font data comes from and pass the matching faces to their text layout, drawing or PDF engines.
+Give `FontCatalog` a stylesheet and a loader. It matches CSS font requests to OpenType faces for text layout, drawing or PDF generation. Each catalog caches sources, tracks loading and limits how much decoded font data it holds.
 
 Node.js 22.22.2+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
@@ -10,7 +10,7 @@ Node.js 22.22.2+ · [Quick start](#quick-start) · [Features](https://github.com
 
 ## Quick start
 
-Build a [type specimen](examples/specimen.mjs) from the repository root using the three bundled fonts.
+From the repository root, build a [type specimen](examples/specimen.mjs) with the three bundled fonts.
 
 ```sh
 npm ci
@@ -18,11 +18,11 @@ npm test
 npm run demo
 ```
 
-Open `build/specimen.html` to compare regular, bold and bold italic styles. The [example](examples/specimen.mjs) resolves three local sources from [one stylesheet](examples/faces.css) and embeds the decoded fonts into a self-contained HTML file.
+Open `build/specimen.html` to compare regular, bold and bold italic text. The [example](examples/specimen.mjs) reads [one stylesheet](examples/faces.css) and embeds all three fonts in the HTML file.
 
 ## Load a stylesheet
 
-Save this code in a module at the repository root so the stylesheet URL points to the bundled fonts.
+Save this as `heading.mjs` in the repository root after the quick start. It asks for bold italic Atlas at 48px to render “Field guide”.
 
 ```ts
 import { readFile } from "node:fs/promises"
@@ -40,19 +40,22 @@ const [heading] = await fonts.load("italic 700 48px Atlas", "Field guide")
 console.log(heading.font?.postscriptName, heading.font?.data.byteLength)
 ```
 
-The example reads trusted local files. For a page loader, supply a `fetch(url, signal)` callback that enforces its origin policy, redirect checks, timeouts and transfer limits. Return a `Uint8Array`. The optional `local(name)` callback resolves explicitly available local faces. The loader tries candidates in CSS order until one loads.
+Run `node heading.mjs` to see which font matched. It prints `LiberationSerif-BoldItalic` and the decoded size in bytes.
+
+This loader reads trusted local files. For a web page, supply a `fetch(url, signal)` callback that checks origins and redirects, enforces timeouts and transfer limits, and returns a `Uint8Array`. Use `local(name)` to offer fonts already on the device. The loader tries sources in CSS order until one loads.
 
 ## Selection and lifecycle
 
-- `parseFontFaces(css, options)` reads family, weight, slant, stretch, display, Unicode ranges and ordered source candidates. Pass a base URL string or a function of the rule's source offset for combined stylesheets. Each rule retains its media and supports conditions.
-- `new FontCatalog(rules, options)` starts bounded concurrent loading and shares identical URLs across the set. The `status` moves from `loading` to `loaded` when all attempts settle. Each face has its own `status`. Inspect `errors` for details about exhausted source lists, or cancel through an `AbortSignal`.
-- `match(query, text?, include?)` selects candidates by family, stretch, slant and weight. Pass a CSS font shorthand or an object such as `{ families: ["Atlas", "serif"], weight: 500 }`. The optional predicate selects active media conditions. Omitting text returns all applicable Unicode subsets in priority order.
-- `check(cssFont, text)` reports whether all matching faces are loaded. With zero matching rules, `check` returns `true` immediately. `load(cssFont, text)` returns matching faces after the catalog settles. If a matching face exhausts its sources, the promise rejects with `NetworkError`. These methods default to one space, following the [CSS Font Loading API](https://www.w3.org/TR/css-font-loading-3/).
-- `decodeFont(bytes)` validates a single TrueType or OpenType face and expands WOFF or WOFF2 containers. The result includes the original format, family and PostScript names, units per em and owned sfnt bytes.
+- `parseFontFaces(css, options)` reads family, weight, slant, stretch, display, Unicode ranges and source order. It keeps each rule’s `@media` and `@supports` conditions. For combined stylesheets, pass a base URL or a function that resolves one from the rule’s source offset.
+- `new FontCatalog(rules, options)` loads several sources at a time and shares requests for identical URLs. The catalog moves from `loading` to `loaded` when all attempts finish. Check each face’s `status` and the catalog’s `errors` for details. Pass an `AbortSignal` to cancel.
+- `match(query, text?, include?)` selects faces by family, stretch, slant and weight. Pass CSS shorthand or an object such as `{ families: ["Atlas", "serif"], weight: 500 }`. The optional predicate filters by active media conditions. Omit `text` to get all applicable Unicode subsets in priority order.
+- `check(cssFont, text)` returns `true` when every matching face has loaded, including when zero rules match.
+- `load(cssFont, text)` returns matching faces once loading finishes. If a matching face runs through all its sources, the promise rejects with `NetworkError`. Both `check` and `load` default to a single space for `text`, following the [CSS Font Loading API](https://www.w3.org/TR/css-font-loading-3/).
+- `decodeFont(bytes)` validates a single TrueType or OpenType face and expands WOFF or WOFF2 containers. It returns the original format, family and PostScript names, units per em and a separate copy of the sfnt bytes.
 
-The matching order follows [CSS Fonts](https://www.w3.org/TR/css-fonts-4/#font-matching-algorithm). For example, a requested weight of 400 tries available weights through 500 before lighter choices. Range descriptors select an eligible face. The selected font retains its original variation settings for the caller's shaping engine.
+Matching follows [CSS Fonts](https://www.w3.org/TR/css-fonts-4/#font-matching-algorithm). For weight 400, the catalog tries weights 400–500 before lighter faces. It uses range descriptors to choose a face and leaves the original variation settings for your shaping engine.
 
-The defaults allow four concurrent source loads, 128 parsed rules, 32 candidate sources per rule, 16 MiB per font and 32 MiB of decoded data per catalog. Set `limit` when parsing and `concurrency`, `maxFontBytes` or `maxDecodedBytes` when creating the catalog.
+By default the parser accepts 128 rules and 32 sources per rule. The catalog loads four sources at a time and allows 16 MiB per font and 32 MiB of decoded data in total. Set `limit` when parsing and `concurrency`, `maxFontBytes` or `maxDecodedBytes` when creating the catalog.
 
 ## Verification
 

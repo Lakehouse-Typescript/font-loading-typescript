@@ -173,3 +173,47 @@ test("abort settles a load even when the transport ignores its signal", async ()
   controller.abort()
   await assert.rejects(catalog.ready, { name: "AbortError" })
 })
+
+test("select the nearest edge of a width range before matching slant and weight", async () => {
+  const declarations = remote(
+    face("url(mono.woff2)", "font-stretch:75%") +
+      face("url(grotesk.woff)", "font-stretch:70% 90%") +
+      face("url(serif.woff2)", "font-stretch:125%;font-width:expanded 150%"),
+  )
+  const catalog = await new FontCatalog(declarations, {
+    fetch: (url) => fixture(url.endsWith("grotesk.woff") ? 2 : url.endsWith("mono.woff2") ? 0 : 1),
+  }).ready
+  const selected = (stretch) => catalog.match({ families: ["Atlas"], stretch }, "Sample")[0].font.familyName
+  assert.equal(selected("semi-condensed"), "Space Grotesk")
+  assert.equal(selected("normal"), "Space Grotesk")
+  assert.equal(selected("91%"), "Space Grotesk")
+  assert.equal(selected("101%"), "Liberation Serif")
+  assert.equal(selected("133%"), "Liberation Serif")
+  assert.equal(selected("205%"), "Liberation Serif")
+  assert.equal(catalog.faces[2].rule.stretch, "expanded 150%")
+  assert.equal(catalog.faces.indexOf((await catalog.load("condensed 32px Atlas", "Sample"))[0]), 1)
+  assert.equal(
+    catalog.faces.indexOf(
+      catalog.match("semi-condensed 32px Atlas", "Sample", (f) => f !== catalog.faces[1])[0],
+    ),
+    0,
+  )
+})
+
+test("width ranges preserve CSS fallback order, Unicode subsets and descriptor aliases", async () => {
+  const descriptors = [
+    "font-width:condensed 50%;unicode-range:U+41",
+    "font-stretch:50% 75%;unicode-range:U+1F6A2",
+    "font-width:62500%;font-stretch:50000%;unicode-range:U+41",
+  ]
+  const catalog = await new FontCatalog(remote(descriptors.map((d) => face("url(f.woff)", d)).join("")), {
+    fetch: () => fixture(2),
+  }).ready
+  const sample = "・🚢A".repeat(1000)
+  const match = (query, text) => catalog.match(query, text).map((f) => catalog.faces.indexOf(f))
+  assert.deepEqual(match("16px Unknown, Atlas", sample), [1, 0])
+  assert.deepEqual(match("expanded 16px Atlas", sample), [2])
+  assert.deepEqual(match("condensed 16px Atlas", ""), [])
+  assert.deepEqual(match("condensed 16px Atlas"), [1, 0])
+  assert.equal(catalog.faces[2].rule.stretch, "50000%")
+})

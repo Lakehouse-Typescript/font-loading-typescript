@@ -36,11 +36,34 @@ const widths: Record<string, number> = {
   "ultra-expanded": 200,
 }
 function stretch(value: string) {
-  return widths[value] ?? (value.endsWith("%") ? parseFloat(value) : 100)
+  if (Object.hasOwn(widths, value)) return widths[value]
+  const width = value.endsWith("%") ? Number(value.slice(0, -1)) : NaN
+  return Number.isFinite(width) && width >= 0 ? width : 100
 }
-function widthDistance(target: number, face: string) {
-  const value = stretch(face)
-  return Math.abs(target - value) + ((target <= 100 ? value > target : value < target) ? 1e4 : 0)
+function nearestWidth(target: number, descriptor: string) {
+  if (!/\s/.test(descriptor)) return stretch(descriptor)
+  const [a, b] = descriptor.split(/\s+/).map(stretch)
+  return Math.max(Math.min(a, b), Math.min(target, Math.max(a, b)))
+}
+function matchWidth(faces: FontFace[], target: number) {
+  if (faces.length < 2 || faces.every((face) => face.rule.stretch === faces[0].rule.stretch)) return faces
+  // At or below normal, exhaust narrower widths first. Above normal
+  // the direction reverses. Each range contributes its closest width.
+  const result: FontFace[] = []
+  let preferred = false,
+    distance = Infinity
+  for (const face of faces) {
+    const width = nearestWidth(target, face.rule.stretch)
+    const first = target <= 100 ? width <= target : width >= target
+    const d = Math.abs(target - width)
+    if (first !== preferred ? first : d < distance) {
+      preferred = first
+      distance = d
+      result.length = 0
+    }
+    if (first === preferred && d === distance) result.push(face)
+  }
+  return result
 }
 function styleDistance(target: string, style: string) {
   const order =
@@ -76,21 +99,30 @@ function best<T>(items: readonly T[], rank: (item: T) => number) {
 function matches(faces: readonly FontFace[], query: FontQuery, text?: string) {
   const target = weightNumber(query.weight)
   if (!Number.isFinite(target)) throw new SyntaxError("Expected a CSS font weight from 1 to 1000")
+  const width = stretch(query.stretch?.trim().toLowerCase() ?? "normal")
   const output = new Set<FontFace>()
   for (const family of query.families) {
     const name = family.trim().toLowerCase()
     let group = faces.filter((face) => face.rule.family.toLowerCase() === name)
-    group = best(group, (face) => widthDistance(stretch(query.stretch ?? "normal"), face.rule.stretch))
+    if (!group.length) continue
+    group = matchWidth(group, width)
     group = best(group, (face) => styleDistance(query.style ?? "normal", face.rule.style))
     group = best(group, (face) => weightDistance(target, face.rule.weights))
     group.reverse()
     if (text === undefined) {
       for (const face of group) output.add(face)
     } else {
+      const start = output.size
+      // Repeated labels only need one range lookup per distinct scalar.
+      // Keep the working set bounded even for large multilingual inputs.
+      const seen = text.length >= 32 ? new Set<number>() : undefined
       for (const char of text) {
         const cp = char.codePointAt(0)!
+        if (seen?.has(cp)) continue
+        if (seen && seen.size < 512) seen.add(cp)
         const face = group.find((face) => face.rule.ranges.some(([a, b]) => a <= cp && cp <= b))
         if (face) output.add(face)
+        if (output.size - start === group.length) break
       }
     }
   }

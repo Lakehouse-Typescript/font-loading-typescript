@@ -5,7 +5,12 @@ import { create } from "fontkit"
 import { FontCatalog, parseFontFaces } from "font-loading-typescript"
 
 const sheet = new URL("../examples/faces.css", import.meta.url)
-const css = await readFile(sheet, "utf8")
+const css =
+  (await readFile(sheet, "utf8")) +
+  `
+  @font-face { font-family: Sheets; font-stretch: 75%; src: url("./LiberationMono-Regular.woff2") format("woff2") }
+  @font-face { font-family: Sheets; font-stretch: 70% 90%; src: url("./SpaceGrotesk-Bold.woff") format("woff") }
+`
 const rules = parseFontFaces(css, { baseURL: sheet.href })
 const catalog = new FontCatalog(rules, { fetch: (url) => readFile(new URL(url)) })
 await catalog.ready
@@ -32,6 +37,11 @@ try {
     "italic 32px Atlas",
     "oblique 700 32px Atlas",
     "bold 32px Unknown, Atlas",
+    "extra-condensed 32px Sheets",
+    "condensed 32px Sheets",
+    "semi-condensed 32px Sheets",
+    "32px Sheets",
+    "expanded 32px Sheets",
   ]) {
     const actual = await page.evaluate(
       async ({ shorthand, text }) => {
@@ -45,6 +55,7 @@ try {
       { shorthand, text },
     )
     const matches = await catalog.load(shorthand, text)
+    if (shorthand.endsWith("Sheets")) assert.equal(matches[0].rule.stretch, "70% 90%")
     assert.deepEqual(
       matches.map(({ rule }) => [rule.family, rule.weight, rule.style]),
       actual.faces,
@@ -54,7 +65,7 @@ try {
     const width = (font.layout(text).advanceWidth * 32) / font.unitsPerEm
     const delta = Math.abs(actual.width - width)
     console.log(
-      shorthand + " — " + matches[0].font.postscriptName + ", advance difference " + delta.toFixed(3) + "px",
+      shorthand + ", " + matches[0].font.postscriptName + ", advance difference " + delta.toFixed(3) + "px",
     )
     assert.ok(delta < 0.01, shorthand)
   }

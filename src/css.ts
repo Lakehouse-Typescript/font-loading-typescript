@@ -119,8 +119,11 @@ function parseRule(node: AtRule, options: ParseOptions): FontRule | undefined {
     else if (name !== "layer") return
   }
   const desc: Record<string, string> = Object.create(null)
-  for (const child of node.nodes)
-    if (child.type === "decl" && !child.important) desc[child.prop.toLowerCase()] = child.value.trim()
+  for (const child of node.nodes) {
+    if (child.type !== "decl" || child.important) continue
+    const name = child.prop.toLowerCase()
+    desc[name === "font-width" ? "font-stretch" : name] = child.value.trim()
+  }
   if (!desc["font-family"] || !desc.src) return
   const family = identifier(desc["font-family"])
   const sources = sourceList(desc.src)
