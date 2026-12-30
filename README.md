@@ -2,7 +2,7 @@
 
 Give `FontCatalog` a stylesheet and a loader. It matches CSS font requests to OpenType faces for text layout, drawing or PDF generation. Each catalog caches sources, tracks loading and limits how much decoded font data it holds.
 
-Node.js 22.22.2+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.22.2+ · [Quick start](#quick-start) · [Next step](#measure-the-selected-face) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![Type specimen showing three Atlas faces and their source formats](examples/specimen.png)
 
@@ -56,6 +56,10 @@ This loader reads trusted local files. For a web page, supply a `fetch(url, sign
 Matching follows [CSS Fonts](https://www.w3.org/TR/css-fonts-4/#font-matching-algorithm). For weight 400, the catalog tries weights 400–500 before lighter faces. It uses range descriptors to choose a face and leaves the original variation settings for your shaping engine.
 
 By default the parser accepts 128 rules and 32 sources per rule. The catalog loads four sources at a time and allows 16 MiB per font and 32 MiB of decoded data in total. Set `limit` when parsing and `concurrency`, `maxFontBytes` or `maxDecodedBytes` when creating the catalog.
+
+## Measure the selected face
+
+Use the same text for regular and bold in the specimen. Pass each selected font to [Text Layout](https://github.com/Lakehouse-Typescript/text-layout-typescript) and compare the widths before deciding where to wrap a label.
 
 ## Verification
 
