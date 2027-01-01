@@ -2,7 +2,7 @@
 
 Give `FontCatalog` a stylesheet and a loader. It matches CSS font requests to OpenType faces for text layout, drawing or PDF generation. Each catalog caches sources, tracks loading and limits how much decoded font data it holds.
 
-Node.js 22.22.2+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#measure-the-selected-face) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.22.2+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Measure the selected face](#measure-the-selected-face) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![Type specimen showing three Atlas faces and their source formats](examples/specimen.png)
 
@@ -63,7 +63,7 @@ Use the same text for regular and bold in the specimen. Pass each selected font 
 
 ## Install from source
 
-From the repository root, install this checkout in a temporary project. The last command imports `FontCatalog` from the archive and prints its name.
+Run these commands from the repository root to test the package in a temporary project. The final command prints `FontCatalog`, confirming that the installed package exports it.
 
 ```sh
 npm install

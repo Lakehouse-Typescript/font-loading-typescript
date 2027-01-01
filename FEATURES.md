@@ -1,5 +1,7 @@
 # Font Loading TypeScript features
 
+[Project overview](README.md) · [Quick start](README.md#quick-start)
+
 [Build a type specimen](README.md#quick-start) with `npm run demo` and open `build/specimen.html`. The [specimen code](examples/specimen.mjs) takes three faces from [one stylesheet](examples/faces.css) and embeds them in a portable HTML file.
 
 ## Choose a face
