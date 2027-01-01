@@ -2,7 +2,7 @@
 
 Give `FontCatalog` a stylesheet and a loader. It matches CSS font requests to OpenType faces for text layout, drawing or PDF generation. Each catalog caches sources, tracks loading and limits how much decoded font data it holds.
 
-Node.js 22.22.2+ · [Quick start](#quick-start) · [Next step](#measure-the-selected-face) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 22.22.2+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#measure-the-selected-face) · [Features](https://github.com/Lakehouse-Typescript/font-loading-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 ![Type specimen showing three Atlas faces and their source formats](examples/specimen.png)
 
@@ -60,6 +60,18 @@ By default the parser accepts 128 rules and 32 sources per rule. The catalog loa
 ## Measure the selected face
 
 Use the same text for regular and bold in the specimen. Pass each selected font to [Text Layout](https://github.com/Lakehouse-Typescript/text-layout-typescript) and compare the widths before deciding where to wrap a label.
+
+## Install from source
+
+From the repository root, install this checkout in a temporary project. The last command imports `FontCatalog` from the archive and prints its name.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+(cd "$app" && node --input-type=module -e "import { FontCatalog } from 'font-loading-typescript'; console.log(FontCatalog.name)")
+```
 
 ## Verification
 

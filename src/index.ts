@@ -15,14 +15,28 @@ export interface FontFailure {
   url: string
   message: string
 }
-export interface FontFace {
+export interface LoadedFontFace {
   readonly rule: FontRule
-  readonly status: "loading" | "loaded" | "error"
-  readonly font?: DecodedFont
-  readonly error?: FontFailure
-  readonly url?: string
+  readonly status: "loaded"
+  readonly font: DecodedFont
+  readonly url: string
+  readonly error?: never
 }
-type MutableFace = { -readonly [K in keyof FontFace]: FontFace[K] }
+export interface FailedFontFace {
+  readonly rule: FontRule
+  readonly status: "error"
+  readonly font?: never
+  readonly url?: never
+  readonly error: FontFailure
+}
+export interface LoadingFontFace {
+  readonly rule: FontRule
+  readonly status: "loading"
+  readonly font?: never
+  readonly url?: never
+  readonly error?: never
+}
+export type FontFace = LoadingFontFace | LoadedFontFace | FailedFontFace
 
 const widths: Record<string, number> = {
   "ultra-condensed": 50,
@@ -146,7 +160,7 @@ function request(url: string, options: FontLoadOptions) {
   })
 }
 
-async function load(faces: MutableFace[], options: FontLoadOptions) {
+async function load(faces: FontFace[], options: FontLoadOptions) {
   const {
     signal,
     maxFontBytes = 16 * 1024 * 1024,
@@ -191,10 +205,9 @@ async function load(faces: MutableFace[], options: FontLoadOptions) {
             pending = acquire(url, local ? source.value : undefined)
             cache.set(url, pending)
           }
-          face.font = await pending
+          const font = await pending
           signal?.throwIfAborted()
-          face.url = url
-          face.status = "loaded"
+          Object.assign(face, { status: "loaded", font, url } satisfies Omit<LoadedFontFace, "rule">)
           break
         } catch (error) {
           signal?.throwIfAborted()
@@ -204,14 +217,22 @@ async function load(faces: MutableFace[], options: FontLoadOptions) {
           }
         }
       }
-      if (!face.font) {
-        face.status = "error"
-        face.error = failure ?? { url: rule.baseURL, message: "No supported font source for " + rule.family }
+      if (face.status !== "loaded") {
+        const error = failure ?? { url: rule.baseURL, message: "No supported font source for " + rule.family }
+        Object.assign(face, { status: "error", error } satisfies Omit<FailedFontFace, "rule">)
       }
     }
   }
   await Promise.all(Array.from({ length: Math.min(faces.length, concurrency) }, worker))
   signal?.throwIfAborted()
+}
+
+function assertLoaded(faces: FontFace[]): asserts faces is LoadedFontFace[] {
+  for (const face of faces) {
+    if (face.status !== "loaded") {
+      throw new DOMException(face.error?.message, "NetworkError")
+    }
+  }
 }
 
 /** Each set owns its source cache, decoded-byte budget, and completion lifecycle. */
@@ -221,7 +242,7 @@ export class FontCatalog {
   #loading: boolean
   constructor(rules: readonly FontRule[], options: FontLoadOptions) {
     if (rules.length > 256) throw new RangeError("Font face limit exceeds 256")
-    const faces: MutableFace[] = rules.map((rule) => ({ rule, status: "loading" }))
+    const faces: FontFace[] = rules.map((rule) => ({ rule, status: "loading" }))
     this.faces = faces
     this.#loading = faces.length > 0
     this.ready = load(faces, options)
@@ -246,10 +267,10 @@ export class FontCatalog {
   check(font: string, text = " ") {
     return this.match(font, text).every((face) => face.status === "loaded")
   }
-  async load(font: string, text = " ") {
+  async load(font: string, text = " "): Promise<LoadedFontFace[]> {
     const matching = this.match(font, text)
     await this.ready
-    for (const face of matching) if (face.error) throw new DOMException(face.error.message, "NetworkError")
+    assertLoaded(matching)
     return matching
   }
 }

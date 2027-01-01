@@ -4,6 +4,7 @@ import {
   parseFontFaces,
   parseFontQuery,
   type FontFace,
+  type LoadedFontFace,
   type FontRule,
   type FontQuery,
   type FontLoadOptions,
@@ -26,7 +27,23 @@ if (selected.length !== 1) throw new Error("Expected a matching rule")
 await catalog.ready
 if (catalog.status !== "loaded" || catalog.errors.length !== 1 || catalog.check("12px Atlas"))
   throw new Error("Expected a settled failure")
+for (const face of selected) {
+  if (face.status === "loaded") {
+    face.font.data.slice()
+  }
+  if (face.status === "error") {
+    face.error.message.toUpperCase()
+  }
+  if (face.status === "loading") {
+    // @ts-expect-error A loading face has no decoded bytes yet.
+    face.font.data.slice()
+  }
+}
 if (false) {
+  const loaded: LoadedFontFace[] = await catalog.load("12px Atlas")
+  const font: DecodedFont = loaded[0].font
+  const url: string = loaded[0].url
+  void [font, url]
   const parsed: DecodedFont = await decodeFont(new Uint8Array())
   void parsed
   // @ts-expect-error A caller supplies the transport.
