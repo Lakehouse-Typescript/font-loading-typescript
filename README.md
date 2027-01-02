@@ -1,4 +1,4 @@
-# Font Loading TypeScript
+# Font Loading TypeScript - Load web fonts and match CSS to OpenType faces
 
 Give `FontCatalog` a stylesheet and a loader. It matches CSS font requests to OpenType faces for text layout, drawing or PDF generation. Each catalog caches sources, tracks loading and limits how much decoded font data it holds.
 
